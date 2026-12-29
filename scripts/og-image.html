@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Source of docs/images/og.png (1200x630 link preview). Numbers: docs/results/postgres.json, two instances. Render:
+     chrome --headless --window-size=1200,630 --virtual-time-budget=5000 --screenshot=docs/images/og.png scripts/og-image.html -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono&family=DM+Sans:wght@400;500;600;700&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html { background: #080b12; }
+  body { width: 1200px; height: 630px; padding: 60px 68px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; font-family: 'DM Sans', system-ui, sans-serif; color: #e8edf7; background: radial-gradient(ellipse at 50% -10%, #1b2b48, #080b12 900px); }
+  h1 { font-size: 78px; line-height: 1.04; letter-spacing: -.04em; }
+  h1 span { color: #55b9ff; }
+  .label { margin-bottom: 14px; font-size: 24px; color: #93a1b8; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card { padding: 18px 24px; background: #0f1522; border: 1px solid #2c3a56; border-radius: 16px; font-size: 25px; }
+  .card strong { display: block; font-size: 62px; line-height: 1.12; letter-spacing: -.03em; color: #ff7a85; }
+  .card.ok strong { color: #45d69a; }
+  footer { display: flex; justify-content: space-between; font-size: 25px; color: #93a1b8; }
+  footer b { color: #e8edf7; }
+</style>
+<h1>100 units. 2,100 buyers.<br><span>How many get sold?</span></h1>
+<div>
+  <p class="label">Units sold with two servers on one database</p>
+  <div class="cards">
+    <div class="card"><strong>2,085</strong>No protection</div>
+    <div class="card"><strong>197</strong>Java lock</div>
+    <div class="card ok"><strong>100</strong>Database row lock</div>
+  </div>
+</div>
+<footer><b>Java Concurrency Visual Lab</b><span>Java 21 · Spring Boot · PostgreSQL</span></footer>

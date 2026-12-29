@@ -6,6 +6,6 @@ rm -rf dist-site
 mkdir -p dist-site/results dist-site/images
 cp site/index.html dist-site/
 cp docs/results/*.json dist-site/results/
-cp docs/images/demo.png dist-site/images/
+cp docs/images/demo.png docs/images/og.png dist-site/images/
 (cd frontend && npm run build:demo -- --outDir ../dist-site/demo --emptyOutDir)
 touch dist-site/.nojekyll
