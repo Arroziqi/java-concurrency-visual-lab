@@ -26,6 +26,9 @@ export type SimulationConfig = {
   workDelayMillis: number;
 };
 
+export const sameWorkload = (a: SimulationConfig, b: SimulationConfig): boolean =>
+  a.requests === b.requests && a.stock === b.stock && a.threads === b.threads && a.workDelayMillis === b.workDelayMillis;
+
 export type SimulationEvent = {
   sequence: number;
   type: EventType;

@@ -11,5 +11,6 @@
 | 5 | **PostgreSQL behind a profile** | The visual lab starts with only a JDK | Two ways to run the application |
 | 6 | **Plain SQL with `JdbcClient`, no JPA** | The lock modes are the subject; they should be readable in the code | Row mapping by hand |
 | 7 | **Idempotency key as a unique constraint in the same transaction** | The database settles races between retries, with no second store to keep in sync | Keys are kept until someone removes them |
-| 8 | **The public demo replays recorded runs** | GitHub Pages cannot run a JVM, and a fake simulation in JavaScript would defeat the point | Fixed workload; the page says so |
-| 9 | **No Redis lock, Kafka or Kubernetes** | One conditional `UPDATE` solves this problem. More parts would hide it | Does not cover stock spread over several databases |
+| 8 | **The public demo replays recorded runs** | GitHub Pages cannot run a JVM, and the default story should be real evidence | One recorded workload |
+| 9 | **Custom workloads on the public demo run in a labelled browser simulation** | Visitors want to try their own numbers without installing Java | The rules exist twice. Tests hold the model to the same invariants, and the page never presents it as JVM output |
+| 10 | **No Redis lock, Kafka or Kubernetes** | One conditional `UPDATE` solves this problem. More parts would hide it | Does not cover stock spread over several databases |

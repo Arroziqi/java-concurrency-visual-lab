@@ -11,7 +11,7 @@ export function InventoryPanel({ config, snapshot }: Props) {
   return (
     <Panel icon={<Package />} title="Shared inventory" tag="ONE COUNTER, MANY THREADS">
       <p className="stock-count"><strong>{remaining}</strong> of {config.stock} left</p>
-      <div className="stock-grid" aria-hidden="true">
+      <div className={`stock-grid ${config.stock > 200 ? 'dense' : ''}`} aria-hidden="true">
         {Array.from({ length: config.stock }, (_, unit) => (
           <i key={unit} className={unit < remaining ? '' : 'sold'} />
         ))}

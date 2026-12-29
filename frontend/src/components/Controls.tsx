@@ -1,4 +1,5 @@
-import { Layers, Play } from 'lucide-react';
+import { Layers, Play, Square } from 'lucide-react';
+import type { Origin } from '../lib/sources';
 import { STRATEGIES, strategyInfo } from '../lib/strategies';
 import type { SimulationConfig } from '../lib/types';
 
@@ -7,16 +8,18 @@ type Props = {
   speed: number;
   running: boolean;
   connected: boolean;
-  isReplay: boolean;
+  origin: Origin;
   onConfig: (config: SimulationConfig) => void;
   onSpeed: (speed: number) => void;
   onRun: () => void;
   onRunAll: () => void;
+  onStop: () => void;
+  onResetWorkload: () => void;
 };
 
 const FIELDS = [
   { key: 'requests', label: 'Requests', min: 1, max: 10_000 },
-  { key: 'stock', label: 'Stock', min: 1, max: 200 },
+  { key: 'stock', label: 'Stock', min: 1, max: 1_000 },
   { key: 'threads', label: 'Threads', min: 1, max: 64 },
   { key: 'workDelayMillis', label: 'Work, ms', min: 0, max: 100 },
 ] as const;
@@ -27,9 +30,10 @@ const SPEEDS = [
   { value: 0.1, label: '⅒×' },
 ];
 
-export function Controls({ config, speed, running, connected, isReplay, onConfig, onSpeed, onRun, onRunAll }: Props) {
+export function Controls({ config, speed, running, connected, origin, onConfig, onSpeed, onRun, onRunAll, onStop, onResetWorkload }: Props) {
   const selected = strategyInfo(config.strategy);
-  const valid = FIELDS.every(({ key, min, max }) => config[key] >= min && config[key] <= max);
+  const invalid = FIELDS.find(({ key, min, max }) => config[key] < min || config[key] > max);
+  const canRun = !running && connected && !invalid;
   return (
     <section className="controls panel">
       <div className="strategies" role="radiogroup" aria-label="Strategy">
@@ -52,7 +56,7 @@ export function Controls({ config, speed, running, connected, isReplay, onConfig
         <pre><code>{selected.code}</code></pre>
       </div>
       <div className="settings">
-        <fieldset disabled={running || isReplay}>
+        <fieldset disabled={running}>
           {FIELDS.map(({ key, label, min, max }) => (
             <label key={key}>
               {label}
@@ -72,18 +76,34 @@ export function Controls({ config, speed, running, connected, isReplay, onConfig
           ))}
         </div>
         <div className="actions">
-          <button className="primary" disabled={running || !connected || !valid} onClick={onRun}>
-            <Play size={15} fill="currentColor" />{running ? 'Running' : 'Run'}
-          </button>
-          <button className="secondary" disabled={running || !connected || !valid} onClick={onRunAll}>
+          {running && origin !== 'jvm' ? (
+            <button className="primary" onClick={onStop}><Square size={14} fill="currentColor" />Stop</button>
+          ) : (
+            <button className="primary" disabled={!canRun} onClick={onRun}>
+              <Play size={15} fill="currentColor" />{running ? 'Running' : 'Run'}
+            </button>
+          )}
+          <button className="secondary" disabled={!canRun} onClick={onRunAll}>
             <Layers size={15} />Compare all four
           </button>
         </div>
       </div>
-      {isReplay && (
-        <p className="replay-note">
-          This page has no server. It replays events recorded from the real Java engine, at the original pace, so the
-          numbers above are fixed. Clone the repository to change them.
+      {invalid && (
+        <p className="workload-error" role="alert">
+          {invalid.label} must be between {invalid.min.toLocaleString('en')} and {invalid.max.toLocaleString('en')}.
+        </p>
+      )}
+      {origin === 'recording' && (
+        <p className="origin-note">
+          You are watching a recording of the real Java engine, at its original pace. Change any number to try your own
+          workload; this page has no server, so that runs as a simulation in your browser.
+        </p>
+      )}
+      {origin === 'browser' && (
+        <p className="origin-note simulated">
+          <b>Browser simulation.</b> Your workload follows the same rules as the Java engine, but these are not JVM
+          results. Clone the repository to run it on real threads.{' '}
+          <button disabled={running} onClick={onResetWorkload}>Back to the recorded run</button>
         </p>
       )}
     </section>

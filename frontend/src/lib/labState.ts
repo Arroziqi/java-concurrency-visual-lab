@@ -1,4 +1,11 @@
-import type { SimulationEvent, SimulationFrame, SimulationSnapshot, StrategyType } from './types';
+import {
+  sameWorkload,
+  type SimulationConfig,
+  type SimulationEvent,
+  type SimulationFrame,
+  type SimulationSnapshot,
+  type StrategyType,
+} from './types';
 
 export type WorkerState = 'idle' | 'running' | 'waiting' | 'locked' | 'retrying';
 export type WorkerView = { state: WorkerState; request: number | null };
@@ -17,6 +24,14 @@ export const emptyState: LabState = { snapshot: null, workers: {}, log: [], even
 
 /** Clears the current run but keeps the comparison of finished runs. */
 export const clearRun = (state: LabState): LabState => ({ ...emptyState, results: state.results });
+
+/** Also drops results of another workload: the comparison only makes sense for equal ones. */
+export function prepareRun(state: LabState, config: SimulationConfig): LabState {
+  const results = Object.fromEntries(
+    Object.entries(state.results).filter(([, result]) => sameWorkload(result.snapshot.config, config)),
+  );
+  return { ...emptyState, results };
+}
 
 /**
  * Folds one frame into the view. Totals always come from the server snapshot; events only drive

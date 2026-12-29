@@ -1,4 +1,5 @@
 import { Terminal } from 'lucide-react';
+import type { Origin } from '../lib/sources';
 import type { SimulationEvent } from '../lib/types';
 import { Panel } from './Panel';
 
@@ -12,11 +13,11 @@ const TONES: Partial<Record<SimulationEvent['type'], string>> = {
   STOCK_UPDATED: 'green',
 };
 
-type Props = { log: SimulationEvent[]; eventCount: number };
+type Props = { log: SimulationEvent[]; eventCount: number; origin: Origin };
 
-export function EventLog({ log, eventCount }: Props) {
+export function EventLog({ log, eventCount, origin }: Props) {
   return (
-    <Panel icon={<Terminal />} title="Event stream" tag={`${eventCount.toLocaleString('en')} EVENTS FROM THE JVM`}>
+    <Panel icon={<Terminal />} title="Event stream" tag={`${eventCount.toLocaleString('en')} EVENTS ${origin === 'browser' ? 'SIMULATED' : 'FROM THE JVM'}`}>
       {log.length === 0 ? (
         <p className="empty">Run a strategy to see every read, write and lock.</p>
       ) : (

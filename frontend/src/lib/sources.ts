@@ -1,9 +1,13 @@
+import { simulate } from './browserSimulation';
 import { decodeRecording, type Recording } from './recording';
-import type { SimulationConfig, SimulationFrame } from './types';
+import { sameWorkload, type SimulationConfig, type SimulationFrame } from './types';
 
-/** Where frames come from: a running Java backend, or a recording of one. */
+/** What produced the numbers on screen. The UI must always say which one it is. */
+export type Origin = 'jvm' | 'recording' | 'browser';
+
+/** Where frames come from: a running Java backend, or the static demo without one. */
 export type FrameSource = {
-  kind: 'live' | 'replay';
+  originOf(config: SimulationConfig): Origin;
   connect(onFrame: (frame: SimulationFrame) => void, onConnected: (connected: boolean) => void): () => void;
   start(config: SimulationConfig): Promise<void>;
 };
@@ -12,7 +16,7 @@ const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
 
 function liveSource(): FrameSource {
   return {
-    kind: 'live',
+    originOf: () => 'jvm',
     connect(onFrame, onConnected) {
       const stream = new EventSource(`${API}/api/simulations/events`);
       stream.onopen = () => onConnected(true);
@@ -34,10 +38,16 @@ function liveSource(): FrameSource {
   };
 }
 
-function replaySource(): FrameSource {
+/** The workload that scripts/record-demo.mjs recorded. */
+const RECORDED: Omit<SimulationConfig, 'strategy'> = { requests: 2100, stock: 100, threads: 20, workDelayMillis: 2 };
+
+/** Replays real JVM runs for the recorded workload and models every other workload in the browser. */
+function staticSource(): FrameSource {
+  const originOf = (config: SimulationConfig): Origin =>
+    sameWorkload(config, { ...RECORDED, strategy: config.strategy }) ? 'recording' : 'browser';
   let emit: (frame: SimulationFrame) => void = () => {};
   return {
-    kind: 'replay',
+    originOf,
     connect(onFrame, onConnected) {
       emit = onFrame;
       onConnected(true);
@@ -45,12 +55,16 @@ function replaySource(): FrameSource {
         emit = () => {};
       };
     },
-    async start({ strategy }) {
-      const response = await fetch(`${import.meta.env.BASE_URL}recordings/${strategy}.json`);
+    async start(config) {
+      if (originOf(config) === 'browser') {
+        simulate(config).forEach((frame) => emit(frame));
+        return;
+      }
+      const response = await fetch(`${import.meta.env.BASE_URL}recordings/${config.strategy}.json`);
       if (!response.ok) throw new Error('The recording could not be loaded');
       decodeRecording((await response.json()) as Recording).forEach((frame) => emit(frame));
     },
   };
 }
 
-export const source = import.meta.env.VITE_REPLAY === 'true' ? replaySource() : liveSource();
+export const source = import.meta.env.VITE_REPLAY === 'true' ? staticSource() : liveSource();

@@ -76,7 +76,12 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .actions button { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; font-weight: 600; border-radius: 9px; }
 .primary { color: #04121f; background: var(--blue); border: 0; }
 .secondary { background: transparent; border: 1px solid #3d5478; }
-.replay-note, .hint { font-size: 13px; color: var(--muted); }
+.origin-note, .hint { font-size: 13px; color: var(--muted); }
+.origin-note.simulated { padding: 10px 14px; color: var(--text); background: #2b2412; border: 1px solid #5e4a22; border-radius: 8px; }
+.origin-note button { padding: 0; color: var(--blue); background: none; border: 0; text-decoration: underline; }
+.workload-error { font-size: 13px; color: var(--red); }
+.connection.browser { color: var(--amber); }
+.connection.browser.online i { background: var(--amber); box-shadow: none; }
 .error { padding: 12px 16px; color: var(--red); background: #33191f; border: 1px solid #6b2b35; border-radius: 10px; }
 
 .metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
@@ -88,6 +93,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .stock-count { color: var(--muted); }
 .stock-count strong { font-size: 32px; color: var(--text); font-variant-numeric: tabular-nums; }
 .stock-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 5px; margin: 12px 0; }
+.stock-grid.dense { grid-template-columns: repeat(40, 1fr); gap: 3px; }
 .stock-grid i { aspect-ratio: 1.4; border-radius: 4px; background: var(--green); transition: background 0.25s; }
 .stock-grid i.sold { background: #263248; }
 .stock-note { font-size: 14px; color: var(--muted); }
@@ -138,6 +144,7 @@ tbody th { font-weight: 600; }
   .connection { font-size: 9px; }
   .metrics { grid-template-columns: 1fr 1fr; }
   .stock-grid { grid-template-columns: repeat(10, 1fr); }
+  .stock-grid.dense { grid-template-columns: repeat(25, 1fr); }
   .workers { grid-template-columns: repeat(3, 1fr); }
   .settings input { width: 78px; }
   .log li { grid-template-columns: 44px 1fr 84px; }

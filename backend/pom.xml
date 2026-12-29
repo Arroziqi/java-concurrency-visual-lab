@@ -16,6 +16,8 @@
 
   <properties>
     <java.version>21</java.version>
+    <!-- Newer than Spring Boot 3.4.5 manages: 1.20 cannot talk to current Docker engines. -->
+    <testcontainers.version>1.21.4</testcontainers.version>
   </properties>
 
   <dependencies>

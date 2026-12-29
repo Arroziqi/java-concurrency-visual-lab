@@ -25,7 +25,7 @@
 | **What I built** | A lab that reproduces the bug with real threads and compares **nine strategies**: four inside one JVM, five in PostgreSQL. |
 | **Key finding** | A JVM lock sells exactly 100 on one instance and **197 on two**. The bug passes every single-server test. |
 | **What I would ship** | One conditional `UPDATE … WHERE stock > 0`, with an idempotency key in the same transaction. |
-| **Proof** | 35 backend tests, 9 of them on two application instances sharing a real PostgreSQL, and 20 frontend tests. |
+| **Proof** | 35 backend tests, 9 of them on two application instances sharing a real PostgreSQL, and 32 frontend tests. |
 
 ## Results
 
@@ -88,7 +88,9 @@ cd backend && mvn verify
 ## Scope
 
 This is a lab about one problem. It has no login, payment or cart, and its `reset` endpoint deletes
-data. The live demo replays recorded runs of the Java engine, because GitHub Pages cannot run a JVM.
+data. GitHub Pages cannot run a JVM, so the live demo replays recorded runs of the Java engine. If you
+enter your own numbers there, it switches to a browser simulation and says so. Run it locally to try
+any workload on real threads.
 
 Built with AI assistance. The working agreement and task log are in [AGENTS.md](AGENTS.md) and
 [HANDOFF.md](HANDOFF.md).

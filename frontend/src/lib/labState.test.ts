@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyFrame, clearRun, emptyState, LOG_LIMIT } from './labState';
+import { applyFrame, clearRun, emptyState, LOG_LIMIT, prepareRun } from './labState';
 import type { EventType, SimulationEvent, SimulationFrame, SimulationSnapshot } from './types';
 
 const snapshot = (changes: Partial<SimulationSnapshot> = {}): SimulationSnapshot => ({
@@ -51,6 +51,13 @@ describe('applyFrame', () => {
     expect(next.log).toHaveLength(1);
     expect(next.results.REENTRANT_LOCK?.snapshot.runId).toBe('run-1');
     expect(clearRun(next).results).toBe(next.results);
+  });
+
+  it('compares only runs of the same workload', () => {
+    const done = applyFrame(emptyState, frame([event(9, 'SIMULATION_COMPLETED')], { status: 'COMPLETED' }));
+    const { config } = snapshot();
+    expect(prepareRun(done, { ...config, strategy: 'UNSAFE' }).results.REENTRANT_LOCK).toBeDefined();
+    expect(prepareRun(done, { ...config, stock: 5 }).results).toEqual({});
   });
 
   it('ignores the empty greeting before the first run', () => {

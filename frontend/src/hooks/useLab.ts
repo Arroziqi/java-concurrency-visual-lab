@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FramePlayer } from '../lib/framePlayer';
-import { applyFrame, clearRun, emptyState } from '../lib/labState';
+import { applyFrame, emptyState, prepareRun } from '../lib/labState';
 import { source } from '../lib/sources';
 import { STRATEGIES } from '../lib/strategies';
 import type { SimulationConfig, StrategyType } from '../lib/types';
@@ -42,7 +42,7 @@ export function useLab() {
     setConfig(next);
     setRunning(true);
     player.current.clear();
-    setState(clearRun);
+    setState((previous) => prepareRun(previous, next));
     try {
       await source.start(next);
     } catch (cause) {
@@ -70,11 +70,17 @@ export function useLab() {
     running: running || pending.length > 0,
     error,
     speed,
-    isReplay: source.kind === 'replay',
+    origin: source.originOf(config),
     setConfig,
     setSpeed: (value: number) => {
       setSpeedState(value);
       player.current.setSpeed(value);
+    },
+    /** Stops the playback. A live run keeps going in the JVM, so there it is not offered. */
+    stop: () => {
+      player.current.clear();
+      setPending([]);
+      setRunning(false);
     },
     run: () => void start(config),
     runAll: () => {
