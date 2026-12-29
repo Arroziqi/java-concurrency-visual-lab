@@ -85,12 +85,24 @@ cd backend && mvn verify
 (cd backend && mvn package -DskipTests) && scripts/two-instances.sh
 ```
 
+## How AI was used
+
+I ran this project the way I would run a small team: I set the problem, the scope and the rules, AI
+agents did much of the implementation, and nothing counted as done without evidence.
+
+| Practice | In this repository |
+| --- | --- |
+| **Contracts before code** | [AGENTS.md](AGENTS.md) names the source of truth for each interface and the rules no agent may change silently |
+| **Work split by ownership** | [HANDOFF.md](HANDOFF.md) gives every task its files, dependencies and required proof, so another agent can continue without re-reading the project |
+| **Scope held on purpose** | One problem, explored in depth. Kafka, Kubernetes and a Redis lock were [rejected](docs/decisions.md), with the reason written down |
+| **Claims must be reproduced** | Performance numbers come from [recorded results](docs/results). The `FOR UPDATE` deadlock was confirmed by putting the bug back and watching the test fail |
+| **Output is audited, not trusted** | An audit of the first version found a dashboard reporting 2,458 of 2,100 requests. The fix became a rule and a test |
+
+*AGENTS.md and HANDOFF.md are working documents, written in Indonesian.*
+
 ## Scope
 
 This is a lab about one problem. It has no login, payment or cart, and its `reset` endpoint deletes
 data. GitHub Pages cannot run a JVM, so the live demo replays recorded runs of the Java engine. If you
 enter your own numbers there, it switches to a browser simulation and says so. Run it locally to try
 any workload on real threads.
-
-Built with AI assistance. The working agreement and task log are in [AGENTS.md](AGENTS.md) and
-[HANDOFF.md](HANDOFF.md).
