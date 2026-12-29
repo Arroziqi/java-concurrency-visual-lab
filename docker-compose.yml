@@ -1,13 +1,33 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab # local demo only; the port is not published
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
   backend:
     build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      LAB_DB_URL: jdbc:postgresql://postgres:5432/lab
     ports:
       - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080 # called by the browser, not by the container
     ports:
       - "5173:80"
-    environment:
-      - VITE_API_URL=http://localhost:8080
     depends_on:
       - backend

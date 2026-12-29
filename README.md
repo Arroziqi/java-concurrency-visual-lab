@@ -1,70 +1,94 @@
-# Java Concurrency Visual Lab
+<h1 align="center">Java Concurrency Visual Lab</h1>
 
-A real-time Java concurrency experiment: 2,100 inventory reservation requests, 100 units of stock, 20 Java worker threads, and a fair `ReentrantLock`. The React UI visualizes events emitted by the Java process over Server-Sent Events (SSE).
+<p align="center">
+  <b>100 units, 2,100 buyers. How many get sold?</b><br>
+  Java 21 · Spring Boot · PostgreSQL · React
+</p>
 
-## Expected result
+<p align="center">
+  <a href="https://arroziqi.github.io/java-concurrency-visual-lab/"><b>▶ Open the live demo</b></a>
+  &nbsp;·&nbsp;
+  <a href="docs/concurrency.md">Findings</a>
+  &nbsp;·&nbsp;
+  <a href="docs/architecture.md">Architecture</a>
+  &nbsp;·&nbsp;
+  <a href="docs/decisions.md">Decisions</a>
+</p>
 
-- Successful reservations: **100**
-- Rejected reservations: **2,000**
-- Final stock: **0**
-- Worker pool: **20**
+![Without protection the lab sells far more than 100 units; with synchronized it sells exactly 100](docs/images/demo.gif)
 
-The invariant is `0 <= remainingStock <= initialStock`, and `successfulReservations <= initialStock`.
+## In 30 seconds
 
-## Architecture
+| | |
+|---|---|
+| **Problem** | Many buyers, little stock. Check-then-act code sells the same unit to several people, and no error is raised. |
+| **What I built** | A lab that reproduces the bug with real threads and compares **nine strategies**: four inside one JVM, five in PostgreSQL. |
+| **Key finding** | A JVM lock sells exactly 100 on one instance and **197 on two**. The bug passes every single-server test. |
+| **What I would ship** | One conditional `UPDATE … WHERE stock > 0`, with an idempotency key in the same transaction. |
+| **Proof** | 35 backend tests, 9 of them on two application instances sharing a real PostgreSQL, and 20 frontend tests. |
 
-- `backend/`: Java 21, Spring Boot MVC, `ExecutorService`, `ReentrantLock`, SSE publisher.
-- `frontend/`: React, TypeScript, Framer Motion, live thread pool / inventory / event timeline.
-- `POST /api/simulations`: start a run. Body: `{"requests":2100,"stock":100,"threads":20,"workDelayMillis":2}`.
-- `GET /api/simulations/events`: SSE event stream (`simulation-event`).
-- `GET /api/simulations/current`: current aggregate snapshot.
+## Results
 
-Each request runs on the fixed Java worker pool. The fair `ReentrantLock` protects the stock read-check-decrement critical section. The frontend does not calculate reservation outcomes; it renders backend events and snapshots.
+2,100 HTTP requests for 100 units, two instances, one PostgreSQL:
 
-## Run locally
+| Strategy | Units sold | |
+| --- | ---: | --- |
+| Read, then write | 2,085 | lost updates |
+| JVM lock | 197 | each instance has its own lock |
+| `SELECT … FOR NO KEY UPDATE` | 100 | correct |
+| Version column + retry | 100 | correct |
+| Conditional `UPDATE` | 100 | correct, highest throughput of the correct ones |
 
-Requirements: JDK 21, Maven 3.9+, Node.js 20+.
+Throughput, latency, the in-memory comparison and how each number was measured are in
+[Findings](docs/concurrency.md).
 
-Terminal 1:
+## Where to look in the code
 
-```bash
-cd backend
-mvn spring-boot:run
-```
+| If you want to see | Open |
+| --- | --- |
+| The bug and three in-memory fixes | [`inventory/`](backend/src/main/java/dev/arroziqi/lab/inventory) |
+| Transactions, row locks, idempotency | [`CheckoutService`](backend/src/main/java/dev/arroziqi/lab/checkout/CheckoutService.java), [`CheckoutRepository`](backend/src/main/java/dev/arroziqi/lab/checkout/CheckoutRepository.java) |
+| Tests that force a race instead of hoping for one | [`InventoryStrategyTest`](backend/src/test/java/dev/arroziqi/lab/inventory/InventoryStrategyTest.java) |
+| Two instances against one database | [`CheckoutIT`](backend/src/test/java/dev/arroziqi/lab/checkout/CheckoutIT.java) |
+| Back-pressure between workers and browsers | [`SimulationRun`](backend/src/main/java/dev/arroziqi/lab/simulation/SimulationRun.java), [`SimulationStream`](backend/src/main/java/dev/arroziqi/lab/simulation/SimulationStream.java) |
 
-Terminal 2:
+## Run it
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open http://localhost:5173 and click **Run Simulation**.
-
-## Run tests
-
-```bash
-cd backend
-mvn test
-```
-
-## Run with Docker
+Everything, with Docker:
 
 ```bash
 docker compose up --build
 ```
 
-Open http://localhost:5173.
+Only the visual lab, with JDK 21, Maven and Node 22 (no database):
 
-## Event types
+```bash
+cd backend && mvn spring-boot:run
+```
 
-`SIMULATION_STARTED`, `REQUESTS_SUBMITTED`, `THREAD_STARTED`, `LOCK_WAITING`, `LOCK_ACQUIRED`, `STOCK_READ`, `STOCK_UPDATED`, `RESERVATION_CREATED`, `RESERVATION_REJECTED`, `LOCK_RELEASED`, `REQUEST_COMPLETED`, `SIMULATION_COMPLETED`.
+```bash
+cd frontend && npm ci && npm run dev
+```
 
-## Engineering notes / limitations
+Then open http://localhost:5173.
 
-- `ReentrantLock` is process-local. It does not coordinate multiple application instances; a distributed deployment needs database-level concurrency control or a distributed coordination mechanism.
-- This demo keeps one in-memory run and does not persist reservations. It is an educational concurrency engine, not a production checkout service.
-- Events are emitted from worker threads. Sequence assignment and publication are serialized per run to keep event IDs ordered for the SSE consumer.
-- The lock is fair to make queueing behavior easier to inspect; fairness can reduce throughput and is not automatically the best production choice.
-- The test asserts the core invariant and expected totals for the requested configuration.
+## Test and measure
+
+```bash
+cd backend && mvn verify
+```
+
+`mvn verify` starts PostgreSQL through Testcontainers, or uses `LAB_DB_URL` if it is set.
+`mvn test` needs neither. To repeat the two-instance experiment, point `LAB_DB_URL` at a database and run:
+
+```bash
+(cd backend && mvn package -DskipTests) && scripts/two-instances.sh
+```
+
+## Scope
+
+This is a lab about one problem. It has no login, payment or cart, and its `reset` endpoint deletes
+data. The live demo replays recorded runs of the Java engine, because GitHub Pages cannot run a JVM.
+
+Built with AI assistance. The working agreement and task log are in [AGENTS.md](AGENTS.md) and
+[HANDOFF.md](HANDOFF.md).

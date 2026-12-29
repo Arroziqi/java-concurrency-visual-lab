@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Java Concurrency Visual Lab — 100 units, 2,100 buyers</title>
+  <meta name="description" content="A Java 21 lab that reproduces overselling, compares nine ways to handle it, and shows which fixes survive a second server.">
+  <meta name="theme-color" content="#080b12">
+  <meta property="og:title" content="100 units. 2,100 buyers. How many get sold?">
+  <meta property="og:description" content="Java 21 · Spring Boot · PostgreSQL. Overselling reproduced, compared and fixed.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23142b42'/><path d='M11 15v-3a5 5 0 0 1 10 0v3M9 15h14v9H9z' fill='none' stroke='%2355b9ff' stroke-width='2.4'/></svg>">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono&family=DM+Sans:wght@400;500;600;700&display=swap">
+  <style>
+    :root { --bg: #080b12; --panel: #0f1522; --line: #243047; --text: #e8edf7; --muted: #93a1b8; --blue: #55b9ff; --green: #45d69a; --red: #ff7a85; --mono: 'DM Mono', ui-monospace, Menlo, monospace; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+    body { margin: 0; font: 17px/1.6 'DM Sans', system-ui, sans-serif; color: var(--text); background: radial-gradient(ellipse at 50% -10%, #18243a, var(--bg) 900px) no-repeat, var(--bg); }
+    a { color: var(--blue); text-underline-offset: 3px; }
+    h1, h2, h3, p, pre { margin: 0; }
+    h1 { font-size: clamp(2.4rem, 5.4vw, 4.2rem); line-height: 1.04; letter-spacing: -.04em; }
+    h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.15; letter-spacing: -.03em; }
+    h3 { font-size: 1.08rem; }
+    code, pre { font-family: var(--mono); font-size: .88em; }
+    .wrap { max-width: 1120px; margin: auto; padding: 0 24px; }
+    section { padding: 64px 0; }
+    .muted { color: var(--muted); }
+    .red { color: var(--red); } .green { color: var(--green); } .blue { color: var(--blue); }
+    .intro { max-width: 680px; margin: 12px 0 28px; color: var(--muted); }
+
+    nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; align-items: center; gap: 22px; height: 64px; }
+    nav b { margin-right: auto; letter-spacing: .04em; }
+    nav a:not(.btn) { color: var(--muted); text-decoration: none; font-size: .95rem; }
+    nav a:hover { color: var(--text); }
+    .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; font-weight: 600; text-decoration: none; border: 1px solid #3d5478; border-radius: 10px; color: var(--text); }
+    .btn.primary { color: #04121f; background: var(--blue); border-color: var(--blue); }
+    nav .btn { min-height: 40px; padding: 0 16px; font-size: .95rem; }
+
+    .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 72px 0 64px; }
+    .hero p { margin: 20px 0 28px; font-size: 1.14rem; color: var(--muted); }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .race { padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+    .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .lane strong { display: block; font-size: 2.8rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .lane small { color: var(--muted); }
+    .units { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 12px; }
+    .units i { aspect-ratio: 1.3; border-radius: 3px; background: var(--green); }
+    .units i.sold { background: #263248; }
+    .race footer { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 16px; font-size: .85rem; color: var(--muted); }
+    .race button { flex: none; height: 40px; padding: 0 14px; font: inherit; color: var(--text); background: none; border: 1px solid #3d5478; border-radius: 8px; cursor: pointer; }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; }
+    pre { padding: 18px 20px; overflow-x: auto; line-height: 1.7; background: #0a0f19; border: 1px solid var(--line); border-radius: 12px; }
+    pre span { color: var(--muted); }
+    .bars { display: grid; gap: 12px; }
+    .bar { display: grid; grid-template-columns: 210px 1fr 90px; gap: 14px; align-items: center; }
+    .bar div { height: 26px; background: #151d2d; border-radius: 6px; }
+    .bar div i { display: block; height: 100%; min-width: 3px; border-radius: 6px; background: var(--green); }
+    .bar.bad div i { background: var(--red); }
+    .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+    .note { margin-top: 18px; font-size: .92rem; color: var(--muted); }
+
+    .details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 28px; }
+    .details p { margin-top: 6px; color: var(--muted); font-size: .98rem; }
+    .details > div { padding-top: 16px; border-top: 2px solid #245075; }
+    .shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
+    body > footer { padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
+    @media (max-width: 860px) {
+      .hero, .split, .details { grid-template-columns: 1fr; }
+      nav a:not(.btn) { display: none; }
+      .bar { grid-template-columns: 1fr 70px; gap: 4px 12px; }
+      .bar span { grid-column: 1 / -1; }
+      section { padding: 44px 0; }
+    }
+  </style>
+</head>
+<body>
+<nav><div class="wrap">
+  <b>JAVA<span class="blue">LAB</span></b>
+  <a href="#bug">The bug</a><a href="#servers">Two servers</a><a href="#speed">Speed</a><a href="#details">Details</a>
+  <a class="btn" href="https://github.com/Arroziqi/java-concurrency-visual-lab">Source</a>
+</div></nav>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>100 units.<br>2,100 buyers.<br><span class="blue">How many get sold?</span></h1>
+      <p>A Java 21 lab that reproduces overselling with real threads, compares nine strategies, and shows which fixes survive a second server.</p>
+      <div class="cta">
+        <a class="btn primary" href="demo/">Open the live demo</a>
+        <a class="btn" href="https://github.com/Arroziqi/java-concurrency-visual-lab/blob/main/docs/concurrency.md">Read the write-up</a>
+      </div>
+    </div>
+    <div class="race">
+      <div class="lanes">
+        <div class="lane" id="unsafe"><small>No protection</small><strong class="red">0</strong><small>sold</small><div class="units"></div></div>
+        <div class="lane" id="locked"><small>synchronized</small><strong class="green">0</strong><small>sold</small><div class="units"></div></div>
+      </div>
+      <footer><span>Two recorded JVM runs, both stretched to four seconds.</span><button type="button">Replay</button></footer>
+    </div>
+  </div>
+
+  <section id="bug" class="split">
+    <div>
+      <h2>Four lines that sell the same unit twenty times</h2>
+      <p class="intro">Every thread reads before any thread writes. The counter never goes negative, so a database <code>CHECK (stock &gt;= 0)</code> stays silent too.</p>
+    </div>
+    <pre>int available = stock;     <span>// 20 threads read 100</span>
+if (available &lt;= 0) return false;
+stock = available - 1;     <span>// 20 threads write 99</span>
+return true;               <span>// 20 sold, stock fell by 1</span></pre>
+  </section>
+
+  <section id="servers">
+    <h2>The fix that passes every test, until you add a server</h2>
+    <p class="intro">A JVM lock sells exactly 100 on one instance. Here two real instances share one PostgreSQL and receive 2,100 HTTP requests for 100 units.</p>
+    <div class="bars" id="sold"></div>
+    <p class="note">Units sold, worst of three rounds. A correct answer is 100.</p>
+  </section>
+
+  <section id="speed">
+    <h2>Being correct has a price, and it varies</h2>
+    <p class="intro">Reservations per second inside one JVM, 20 threads on one counter. Lock-free is not automatically the fastest, and strict fairness is expensive.</p>
+    <div class="bars" id="throughput"></div>
+    <p class="note">Millions per second, median of nine rounds on an 8-core laptop. A coarse harness, not JMH. Red is fast and wrong.</p>
+  </section>
+
+  <section id="details">
+    <h2>Three details that bite</h2>
+    <div class="details">
+      <div><h3>FOR UPDATE deadlocked</h3><p>A foreign key already holds <code>KEY SHARE</code> on the product row. <code>FOR NO KEY UPDATE</code> fixes it, and a test guards it.</p></div>
+      <div><h3>One key, one purchase</h3><p>Twenty concurrent retries with the same idempotency key, over two instances, reserve one unit and get the same answer.</p></div>
+      <div><h3>The dashboard lied</h3><p>The first UI counted events and polled totals. It finished at 2,458 of 2,100. Now only server snapshots are shown.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>See every read, write and lock</h2>
+    <p class="intro">Pick a strategy, slow it down ten times, and watch twenty worker threads queue, collide and retry.</p>
+    <a href="demo/"><img class="shot" src="images/demo.png" width="1280" height="900" alt="The lab during a synchronized run: one worker holds the lock and nineteen wait"></a>
+  </section>
+</main>
+<footer><div class="wrap">Java 21 · Spring Boot · PostgreSQL · React. Built by <a href="https://github.com/Arroziqi">Arroziqi</a>.</div></footer>
+
+<script>
+  const NAMES = {
+    NAIVE: 'Read, then write', JVM_LOCK: 'JVM lock', PESSIMISTIC: 'Row lock', OPTIMISTIC: 'Version column', ATOMIC_UPDATE: 'Conditional UPDATE',
+    UNSAFE: 'No protection', SYNCHRONIZED: 'synchronized', REENTRANT_LOCK: 'ReentrantLock, fair', COMPARE_AND_SET: 'Compare-and-set',
+  };
+  const load = async (path) => (await fetch(path)).json();
+
+  function bars(id, rows) {
+    const max = Math.max(...rows.map((row) => row.value));
+    document.getElementById(id).innerHTML = rows.map(({ name, value, text, bad }) =>
+      `<div class="bar ${bad ? 'bad' : ''}"><span>${name}</span><div><i style="width:${(value / max) * 100}%"></i></div><b>${text}</b></div>`).join('');
+  }
+  load('results/postgres.json').then(({ results }) => bars('sold', results.filter((r) => r.instances === 2)
+    .map((r) => ({ name: NAMES[r.strategy], value: r.sold, text: r.sold.toLocaleString('en'), bad: r.oversold > 0 }))));
+  load('results/in-memory.json').then(({ results }) => bars('throughput', results.filter((r) => r.threads === 20)
+    .map((r) => ({ name: NAMES[r.strategy], value: r.reservationsPerSecond, text: `${(r.reservationsPerSecond / 1e6).toFixed(1)} M`, bad: r.maxOversold > 0 }))));
+
+  const STRETCH_MILLIS = 4000;
+  const lanes = ['unsafe', 'locked'].map((id) => {
+    const lane = document.getElementById(id);
+    lane.querySelector('.units').innerHTML = '<i></i>'.repeat(100);
+    return { count: lane.querySelector('strong'), units: [...lane.querySelectorAll('.units i')] };
+  });
+  function show(lane, frame) {
+    const [, sold, , , , remaining] = frame.totals;
+    lane.count.textContent = sold.toLocaleString('en');
+    lane.units.forEach((unit, index) => unit.classList.toggle('sold', index >= remaining));
+  }
+  Promise.all(['UNSAFE', 'SYNCHRONIZED'].map((name) => load(`demo/recordings/${name}.json`))).then((recordings) => {
+    let animation;
+    const play = () => {
+      cancelAnimationFrame(animation);
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const startedAt = performance.now();
+      const tick = (now) => {
+        const progress = reduced ? 1 : Math.min(1, (now - startedAt) / STRETCH_MILLIS);
+        recordings.forEach(({ frames }, index) => {
+          const time = progress * frames.at(-1).t;
+          show(lanes[index], frames.findLast((frame) => frame.t <= time) ?? frames[0]);
+        });
+        if (progress < 1) animation = requestAnimationFrame(tick);
+      };
+      animation = requestAnimationFrame(tick);
+    };
+    document.querySelector('.race button').addEventListener('click', play);
+    play();
+  });
+</script>
+</body>
+</html>
