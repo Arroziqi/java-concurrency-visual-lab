@@ -20,16 +20,16 @@ Prompt sesi baru:
 | T2 | Checkout PostgreSQL + idempotency | T1 | `backend/**/checkout`, `db/migration` | `mvn verify` | DONE |
 | T3 | Benchmark + load test dua instance | T1, T2 | `backend/**/benchmark`, `scripts/`, `docs/results/` | JSON hasil run | DONE |
 | T4 | Frontend: pecah komponen, pembanding, replay | T1 | `frontend/` | `npm test && npm run build` | DONE |
-| T5 | Docker Compose + CI + Pages workflow | T2, T4 | `docker-compose.yml`, `**/Dockerfile`, `.github/` | CI hijau | REVIEW: menunggu CI pertama |
+| T5 | Docker Compose + CI + Pages workflow | T2, T4 | `docker-compose.yml`, `**/Dockerfile`, `.github/` | CI hijau | DONE |
 | T6 | README, docs, ADR, landing page | T3, T4 | `README.md`, `docs/`, `site/` | cek di browser | DONE |
-| T7 | Publikasi GitHub + Pages | T5, T6, izin pemilik | — | URL publik | BLOCKED: izin pemilik |
+| T7 | Publikasi GitHub + Pages | T5, T6, izin pemilik | — | URL publik | DONE |
 
 ## Titik lanjut
-Semua kode dan dokumen selesai di `main` lokal. Berikutnya T7, setelah pemilik mengizinkan:
-1. Buat repo publik `Arroziqi/java-concurrency-visual-lab` (nama ini dipakai di README dan `site/index.html`), push `main`.
-2. Aktifkan Pages dengan source **GitHub Actions**, jalankan workflow *Publish showcase*.
-3. Pastikan ketiga job CI hijau. Job `compose` adalah **uji pertama** Dockerfile: Docker tidak ada di laptop pemilik.
-4. Buka URL publik, klik *Compare all four*, lalu tandai T5 dan T7 DONE.
+Semua task selesai dan online. Tidak ada pekerjaan yang menggantung.
+- Repo: https://github.com/Arroziqi/java-concurrency-visual-lab
+- Showcase: https://arroziqi.github.io/java-concurrency-visual-lab/ (otomatis terbit saat `main` di-push)
+- Task baru: tambah baris di papan (T8 dan seterusnya), isi *Milik* dan *Bukti*, baru mulai.
+- Commit di repo ini memakai email noreply GitHub (sudah diatur di git config lokal).
 
 ## Cara menjalankan ulang (tanpa Docker)
 - Postgres sementara: `export LC_ALL=C; initdb -D <dir> -U lab --auth=trust`, lalu `pg_ctl -D <dir> -o "-p 55432" -w start` dan `createdb -h 127.0.0.1 -p 55432 -U lab lab`. Tanpa `LC_ALL`, Postgres Homebrew gagal start.
@@ -45,10 +45,12 @@ Semua kode dan dokumen selesai di `main` lokal. Berikutnya T7, setelah pemilik m
 
 - 2026-12-29 — `FOR NO KEY UPDATE`, bukan `FOR UPDATE`: yang kedua deadlock dengan foreign key (terbukti lewat mutasi).
 - 2026-12-29 — SSE ditutup saat `ContextClosedEvent`: `@PreDestroy` terlambat dan membuat shutdown menunggu 30 detik.
+- 2026-12-29 — Beban kustom di demo publik memakai simulasi browser berlabel; beban default tetap rekaman JVM.
 
 ## Log
 - 2026-12-29 — T1–T4, T6 selesai. Backend 35 test lolos (26 tanpa database, 9 integrasi), frontend 20 lolos, build lolos.
 - 2026-12-29 — T5 ditulis; workflow dan image Docker belum pernah dijalankan.
+- 2026-12-29 — T5 dan T7 selesai: CI (backend, frontend, compose) hijau, Pages online. Testcontainers dinaikkan ke 1.21.4 karena 1.20.6 ditolak Docker di runner. Frontend jadi 32 test.
 
 ## Ide berikutnya (belum disetujui)
 - JMH untuk benchmark in-memory; metrik Micrometer; virtual thread sebagai pilihan pool.
