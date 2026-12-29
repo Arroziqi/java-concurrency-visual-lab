@@ -1,0 +1,18 @@
+{
+  "requests": 2100,
+  "stock": 100,
+  "inFlight": 64,
+  "rounds": 3,
+  "results": [
+    {"strategy": "NAIVE", "instances": 1, "sold": 1034, "oversold": 934, "gaveUp": 0, "requestsPerSecond": 1975, "p50Millis": 27, "p95Millis": 69},
+    {"strategy": "JVM_LOCK", "instances": 1, "sold": 100, "oversold": 0, "gaveUp": 0, "requestsPerSecond": 1507, "p50Millis": 40, "p95Millis": 56},
+    {"strategy": "PESSIMISTIC", "instances": 1, "sold": 100, "oversold": 0, "gaveUp": 0, "requestsPerSecond": 2304, "p50Millis": 25, "p95Millis": 41},
+    {"strategy": "OPTIMISTIC", "instances": 1, "sold": 100, "oversold": 0, "gaveUp": 0, "requestsPerSecond": 3616, "p50Millis": 15, "p95Millis": 41},
+    {"strategy": "ATOMIC_UPDATE", "instances": 1, "sold": 100, "oversold": 0, "gaveUp": 0, "requestsPerSecond": 3668, "p50Millis": 15, "p95Millis": 39},
+    {"strategy": "NAIVE", "instances": 2, "sold": 2085, "oversold": 1985, "gaveUp": 0, "requestsPerSecond": 1081, "p50Millis": 58, "p95Millis": 112},
+    {"strategy": "JVM_LOCK", "instances": 2, "sold": 197, "oversold": 97, "gaveUp": 0, "requestsPerSecond": 1700, "p50Millis": 35, "p95Millis": 54},
+    {"strategy": "PESSIMISTIC", "instances": 2, "sold": 100, "oversold": 0, "gaveUp": 0, "requestsPerSecond": 1440, "p50Millis": 46, "p95Millis": 84},
+    {"strategy": "OPTIMISTIC", "instances": 2, "sold": 100, "oversold": 0, "gaveUp": 0, "requestsPerSecond": 1511, "p50Millis": 40, "p95Millis": 94},
+    {"strategy": "ATOMIC_UPDATE", "instances": 2, "sold": 100, "oversold": 0, "gaveUp": 0, "requestsPerSecond": 2719, "p50Millis": 19, "p95Millis": 56}
+  ]
+}

@@ -1,49 +1,46 @@
 package dev.arroziqi.lab.api;
 
-import dev.arroziqi.lab.engine.SimulationEngine;
-import dev.arroziqi.lab.engine.SimulationSnapshot;
-import dev.arroziqi.lab.event.SimulationEvent;
-import dev.arroziqi.lab.event.SimulationEventPublisher;
-import dev.arroziqi.lab.model.SimulationConfig;
+import dev.arroziqi.lab.simulation.SimulationConfig;
+import dev.arroziqi.lab.simulation.SimulationEngine;
+import dev.arroziqi.lab.simulation.SimulationSnapshot;
+import dev.arroziqi.lab.simulation.SimulationStream;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
-import java.time.Instant;
-import java.util.concurrent.atomic.AtomicLong;
 
 @RestController
 @RequestMapping("/api/simulations")
-@CrossOrigin(origins = "http://localhost:5173")
 public class SimulationController {
     private final SimulationEngine engine;
-    private final SimulationEventPublisher publisher;
-    private final AtomicLong connectionSequence = new AtomicLong();
+    private final SimulationStream stream;
 
-    public SimulationController(SimulationEngine engine, SimulationEventPublisher publisher) {
+    public SimulationController(SimulationEngine engine, SimulationStream stream) {
         this.engine = engine;
-        this.publisher = publisher;
+        this.stream = stream;
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.ACCEPTED)
     public SimulationSnapshot start(@Valid @RequestBody SimulationConfig config) {
         return engine.start(config);
     }
 
+    /** 204 until the first run has started. */
     @GetMapping("/current")
-    public SimulationSnapshot current() { return engine.snapshot(); }
+    public ResponseEntity<SimulationSnapshot> current() {
+        return engine.snapshot().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
+    }
 
     @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter events() {
-        SseEmitter emitter = publisher.subscribe();
-        try {
-            emitter.send(SseEmitter.event().name("connected").id("connection-" + connectionSequence.incrementAndGet())
-                    .data(new SimulationEvent(0, "connection", "CONNECTED", null, Thread.currentThread().getName(),
-                            "Connected to Java simulation event stream", null, Instant.now())));
-        } catch (Exception exception) {
-            emitter.completeWithError(exception);
-        }
-        return emitter;
+        return stream.subscribe();
     }
 }

@@ -1,0 +1,65 @@
+{
+  "java" : "21.0.6+-13355223-b631.42",
+  "os" : "Mac OS X aarch64",
+  "processors" : 8,
+  "requests" : 100000,
+  "stock" : 50000,
+  "rounds" : 9,
+  "results" : [ {
+    "strategy" : "UNSAFE",
+    "threads" : 1,
+    "reservationsPerSecond" : 36946941,
+    "p50Nanos" : 0,
+    "p95Nanos" : 42,
+    "maxOversold" : 0
+  }, {
+    "strategy" : "SYNCHRONIZED",
+    "threads" : 1,
+    "reservationsPerSecond" : 30951367,
+    "p50Nanos" : 0,
+    "p95Nanos" : 42,
+    "maxOversold" : 0
+  }, {
+    "strategy" : "REENTRANT_LOCK",
+    "threads" : 1,
+    "reservationsPerSecond" : 28534057,
+    "p50Nanos" : 41,
+    "p95Nanos" : 42,
+    "maxOversold" : 0
+  }, {
+    "strategy" : "COMPARE_AND_SET",
+    "threads" : 1,
+    "reservationsPerSecond" : 34187543,
+    "p50Nanos" : 0,
+    "p95Nanos" : 42,
+    "maxOversold" : 0
+  }, {
+    "strategy" : "UNSAFE",
+    "threads" : 20,
+    "reservationsPerSecond" : 12991863,
+    "p50Nanos" : 291,
+    "p95Nanos" : 625,
+    "maxOversold" : 50000
+  }, {
+    "strategy" : "SYNCHRONIZED",
+    "threads" : 20,
+    "reservationsPerSecond" : 8770775,
+    "p50Nanos" : 208,
+    "p95Nanos" : 750,
+    "maxOversold" : 0
+  }, {
+    "strategy" : "REENTRANT_LOCK",
+    "threads" : 20,
+    "reservationsPerSecond" : 497279,
+    "p50Nanos" : 38291,
+    "p95Nanos" : 47125,
+    "maxOversold" : 0
+  }, {
+    "strategy" : "COMPARE_AND_SET",
+    "threads" : 20,
+    "reservationsPerSecond" : 5684792,
+    "p50Nanos" : 417,
+    "p95Nanos" : 4000,
+    "maxOversold" : 0
+  } ]
+}
